@@ -1,0 +1,21 @@
+{
+  "sr": 22050,
+  "duration": 3.0,
+  "n_fft": 2048,
+  "hop_length": 512,
+  "n_mels": 128,
+  "target_frames": 130,
+  "label_map": {
+    "0": "cel",
+    "1": "cla",
+    "2": "flu",
+    "3": "gac",
+    "4": "gel",
+    "5": "org",
+    "6": "pia",
+    "7": "sax",
+    "8": "tru",
+    "9": "vio",
+    "10": "voi"
+  }
+}

@@ -1,0 +1,75 @@
+import os
+import pandas as pd
+from sklearn.model_selection import StratifiedGroupKFold
+
+DATA_DIR = "data/IRMAS/IRMAS-TrainingData"
+OUTPUT_DIR = "data/processed"
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+# 1. Gather all audio paths, labels, and recording group IDs
+rows = []
+labels = sorted([
+    d for d in os.listdir(DATA_DIR)
+    if os.path.isdir(os.path.join(DATA_DIR, d))
+])
+
+# Create a mapping like {"cel": 0, "cla": 1, ..., "voi": 10}
+label_to_id = {label: idx for idx, label in enumerate(labels)}
+
+for label in labels:
+    label_path = os.path.join(DATA_DIR, label)
+    for filename in sorted(os.listdir(label_path)):
+        if not filename.lower().endswith(".wav"):
+            continue
+
+        filepath = os.path.join(label_path, filename)
+        base_id = filename.rsplit("__", 1)[0]
+        group_id = f"{label}_{base_id}"  # Keep group IDs unique across folders
+
+        rows.append({
+            "filepath": filepath,
+            "label": label,
+            "label_id": label_to_id[label],
+            "group_id": group_id
+        })
+
+df = pd.DataFrame(rows)
+
+# 2. Split into 10 stratified, grouped folds (~10% per fold)
+sgkf = StratifiedGroupKFold(n_splits=10, shuffle=True, random_state=42)
+df["fold"] = -1
+
+for fold, (_, val_idx) in enumerate(sgkf.split(df, df["label_id"], df["group_id"])):
+    df.loc[val_idx, "fold"] = fold
+
+# 3. Assign fold 0 -> test, fold 1 -> val, folds 2-9 -> train
+def assign_split(fold):
+    if fold == 0:
+        return "test"
+    elif fold == 1:
+        return "val"
+    else:
+        return "train"
+
+df["split"] = df["fold"].apply(assign_split)
+
+# 4. Save to CSV
+output_path = os.path.join(OUTPUT_DIR, "metadata_splits.csv")
+df.to_csv(output_path, index=False)
+
+# 5. Sanity checks: zero group overlap & class counts per split
+train_groups = set(df[df["split"] == "train"]["group_id"])
+val_groups = set(df[df["split"] == "val"]["group_id"])
+test_groups = set(df[df["split"] == "test"]["group_id"])
+
+print("Saved:", output_path)
+print("\nClip counts per split:")
+print(df["split"].value_counts())
+
+print("\nGroup overlap check (ALL should be 0):")
+print("Train & Val overlap:", len(train_groups & val_groups))
+print("Train & Test overlap:", len(train_groups & test_groups))
+print("Val & Test overlap:", len(val_groups & test_groups))
+
+print("\nClass distribution across splits:")
+print(pd.crosstab(df["label"], df["split"]))
