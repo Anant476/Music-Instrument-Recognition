@@ -1,5 +1,7 @@
 # 🎵 Music Instrument Recognition
 
+[![Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://music-instrument-recognition.streamlit.app)
+
 An end-to-end deep learning system that classifies the predominant musical instrument across **11 IRMAS classes** from raw audio using **Log-Mel spectrograms** and a custom **Mini-ResNet CNN**, served via an interactive **Streamlit** web app.
 
 ## Key Highlights
